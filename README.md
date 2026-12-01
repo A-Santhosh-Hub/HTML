@@ -56,9 +56,7 @@
 
 # Project 29  📦 SiteManager — Stock Control Web App
 
-
 # Project 30 🚀 SourceViewer - Mobile Web Inspector --> ( https://sanstudio2026.neocities.org/code )
-
 
 # Project 31   Smart Portfolio Builder  ( https://santhosh2025.neocities.org/Smart%20Portfolio%20Builder/in )
 
@@ -66,9 +64,7 @@
 
 # Project 33  HTML Code Splitter -- (https://santhosh2024.neocities.org/HTML%20Splitter/in)
 
-
 # Project 34 Drive ID Extractor --------- (https://sanstudio.neocities.org/GoogleDriveIDExtractor)
-
 
 # Project 35 Financial Overview  Track your monthly flow effectively --> (https://sanstudio.neocities.org/WalletFlow )
 
@@ -81,6 +77,7 @@
 #  Project 39 Shared Wallet Manager --> [ https://sanstudio2026.neocities.org/Money ]
 
 # Project 40 Text to All Text VS Code Edition v2.0 https://a-santhosh-hub.github.io/in/Project/SanCode.html
+
 # Project 40.1   ----> [https://sanstudio-hub.github.io/HTML/SanCode/]
 
 # Project 41 SanVibe ---> [ https://a-santhosh-hub.github.io/WEB_APPLICATION-S/SanVibe/index.html ]
@@ -99,13 +96,9 @@
 
 # Project 49 SanCode ----> [ https://a-santhosh-hub.github.io/HTML/SanCode/ ]
 
-
-
 # Project   https://santhosh2024.neocities.org/skill/in ---[ SKILL ]
 
-
 # The SanStudio.neocities.org ---> [ https://sanstudio-hub.github.io/SanStudio-Hub/in ]
-
 
 # Portfolio 2026 https://a-santhosh-hub.github.io/in/2026/
 
