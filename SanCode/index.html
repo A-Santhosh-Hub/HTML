@@ -339,6 +339,10 @@
                 <div id="activity-workspace-border" class="absolute left-0 top-0 bottom-0 w-0.5 bg-vs-accent"></div>
                 <i class="fa-regular fa-folder-open text-2xl group-hover:text-vs-activityActive transition-colors"></i>
             </button>
+            <button onclick="openAiAgent()" id="activity-ai" class="w-12 h-12 flex items-center justify-center text-vs-activityInactive relative group mb-1" title="AI Agent (Gemini) - ask for code, it writes the files">
+                <div id="activity-ai-border" class="absolute left-0 top-0 bottom-0 w-0.5 bg-transparent"></div>
+                <i class="fa-solid fa-robot text-xl group-hover:text-vs-activityActive transition-colors"></i>
+            </button>
             <button onclick="switchSidebarTab('search')" id="activity-search" class="w-12 h-12 flex items-center justify-center text-vs-activityInactive relative group mb-1" title="Search (Ctrl+Shift+F)">
                 <div id="activity-search-border" class="absolute left-0 top-0 bottom-0 w-0.5 bg-transparent"></div>
                 <i class="fa-solid fa-magnifying-glass text-xl group-hover:text-vs-activityActive transition-colors"></i>
@@ -1193,6 +1197,45 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Sidebar Content: AI AGENT (Gemini, bring-your-own-key, runs fully in this app) -->
+            <div id="sidebar-ai" class="hidden flex-1 overflow-hidden flex flex-col">
+                <details id="ai-key-box" class="border-b border-vs-border shrink-0">
+                    <summary class="px-3 py-2 text-[11px] text-vs-textMuted cursor-pointer select-none flex items-center gap-2">
+                        <i class="fa-solid fa-key"></i>
+                        <span id="ai-key-status">Set your Gemini API key</span>
+                    </summary>
+                    <div class="px-3 pb-3 flex flex-col gap-2 text-xs">
+                        <label class="text-vs-textMuted text-[11px]">Gemini API key</label>
+                        <div class="flex gap-1">
+                            <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." class="flex-1 min-w-0 bg-vs-editor border border-vs-border text-vs-text p-1.5 rounded focus:border-vs-accent focus:outline-none">
+                            <button id="ai-key-eye" type="button" class="px-2 rounded border border-vs-border text-vs-textMuted hover:text-vs-text" title="Show / hide key"><i class="fa-regular fa-eye-slash"></i></button>
+                        </div>
+                        <label class="text-vs-textMuted text-[11px]">Model</label>
+                        <select id="ai-model" class="w-full bg-vs-editor border border-vs-border text-vs-text p-1.5 rounded focus:border-vs-accent focus:outline-none"></select>
+                        <div class="flex gap-1">
+                            <button id="ai-key-save" type="button" class="flex-1 bg-vs-accent hover:bg-vs-accentHover text-white py-1.5 rounded">Save &amp; load models</button>
+                            <button id="ai-key-forget" type="button" class="px-2 rounded border border-vs-border text-vs-textMuted hover:text-red-400" title="Delete the saved key from this app"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        <p class="text-[10px] text-vs-textMuted leading-snug">The key is stored only in this app on this PC and is sent only to Google's Gemini API. No other server is involved.</p>
+                    </div>
+                </details>
+
+                <div id="ai-messages" class="flex-1 overflow-y-auto p-3 flex flex-col gap-3 text-xs"></div>
+
+                <div class="border-t border-vs-border p-2 shrink-0 flex flex-col gap-1.5">
+                    <div id="ai-status" class="hidden text-[11px] text-vs-textMuted flex items-center gap-2"><i class="fa-solid fa-circle-notch fa-spin"></i><span>Thinking...</span></div>
+                    <textarea id="ai-input" rows="3" placeholder="Ask the AI to build something, e.g. &quot;Create a login page&quot; (Enter to send, Shift+Enter for new line)" class="w-full resize-none bg-vs-editor border border-vs-border text-vs-text text-xs p-2 rounded focus:border-vs-accent focus:outline-none"></textarea>
+                    <div class="flex items-center gap-1">
+                        <button id="ai-send" type="button" class="bg-vs-accent hover:bg-vs-accentHover text-white text-xs px-3 py-1.5 rounded flex items-center gap-1"><i class="fa-solid fa-paper-plane"></i> Send</button>
+                        <button id="ai-stop" type="button" class="hidden bg-red-600 hover:bg-red-500 text-white text-xs px-3 py-1.5 rounded flex items-center gap-1"><i class="fa-solid fa-stop"></i> Stop</button>
+                        <div class="flex-1"></div>
+                        <button id="ai-link-folder" type="button" class="text-[11px] px-2 py-1.5 rounded border border-vs-border text-vs-textMuted hover:text-vs-text" title="Save the AI's files into a real folder on disk"><i class="fa-solid fa-hard-drive"></i> Save to folder</button>
+                        <button id="ai-clear" type="button" class="text-[11px] px-2 py-1.5 rounded border border-vs-border text-vs-textMuted hover:text-vs-text" title="Start a new conversation"><i class="fa-solid fa-broom"></i></button>
+                    </div>
+                </div>
+            </div>
+
 
             <!-- Sidebar Content: SETTINGS -->
             <div id="sidebar-settings" class="hidden flex-1 overflow-y-auto flex flex-col">
@@ -11099,6 +11142,432 @@ Accept: application/json</textarea>
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
         }
+    </script>
+    <style>
+        #ai-messages .ai-msg-user { align-self: flex-end; max-width: 92%; background: var(--vs-accent, #007acc); color: #fff; padding: 6px 9px; border-radius: 8px 8px 2px 8px; white-space: pre-wrap; word-break: break-word; }
+        #ai-messages .ai-msg-bot { align-self: stretch; color: var(--vs-text); line-height: 1.5; word-break: break-word; }
+        #ai-messages .ai-msg-bot p { margin: 0 0 6px; }
+        #ai-messages .ai-msg-bot ul, #ai-messages .ai-msg-bot ol { margin: 0 0 6px 16px; list-style: revert; }
+        #ai-messages .ai-msg-bot pre { position: relative; background: var(--vs-editor); border: 1px solid var(--vs-border); border-radius: 4px; padding: 6px; overflow-x: auto; margin: 4px 0 8px; }
+        #ai-messages .ai-msg-bot code { font-family: 'Fira Code', Consolas, monospace; font-size: 11px; }
+        #ai-messages .ai-msg-bot a { color: var(--vs-accent); text-decoration: underline; }
+        #ai-messages .ai-tool { border: 1px solid var(--vs-border); border-left: 3px solid #3fb950; border-radius: 4px; padding: 5px 8px; display: flex; align-items: center; gap: 6px; color: var(--vs-textMuted); }
+        #ai-messages .ai-tool.read { border-left-color: var(--vs-accent); }
+        #ai-messages .ai-tool.fail { border-left-color: #f85149; }
+        #ai-messages .ai-tool button { margin-left: auto; color: var(--vs-accent); }
+        #ai-messages .ai-error { border: 1px solid #f85149; color: #f85149; border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; }
+        #ai-messages .ai-chip { border: 1px solid var(--vs-border); border-radius: 12px; padding: 3px 9px; color: var(--vs-text); text-align: left; }
+        #ai-messages .ai-chip:hover { border-color: var(--vs-accent); }
+        #ai-messages .ai-save-code { position: absolute; top: 3px; right: 3px; font-size: 10px; padding: 1px 6px; border-radius: 3px; background: var(--vs-sidebar); border: 1px solid var(--vs-border); color: var(--vs-textMuted); }
+    </style>
+    <script>
+    /* ================================================================
+       AI AGENT (demo) - a Claude Code / Codex style coding agent.
+       - Bring your own Gemini API key; everything runs inside this app.
+       - The model gets TOOLS (list_files, read_file, write_file,
+         get_active_editor). When it calls one, THIS app runs it and sends
+         the result back, in a loop, until the model gives a final answer.
+       - Files the AI writes appear in the Explorer, open in the editor and
+         (for HTML) in the live preview. With "Save to folder" they are
+         written to a real folder on disk.
+       ================================================================ */
+    const AI = (() => {
+        const KEY_STORE = 'vc_ai_gemini_key';      // kept out of settings exports on purpose
+        const MODEL_STORE = 'vc_ai_gemini_model';
+        const API = 'https://generativelanguage.googleapis.com/v1beta';
+        const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-pro'];
+        const MAX_STEPS = 12;           // max tool round-trips per request
+        const MAX_HISTORY = 40;         // contents kept for context
+        const MAX_READ = 120000;        // chars returned by read_file
+
+        const SYSTEM_PROMPT = [
+            'You are the AI coding agent inside a VS Code-like editor that runs on the user\'s PC.',
+            'You can create and change files in the user\'s workspace with your tools. Use them:',
+            '- When the user asks you to build or change code, WRITE THE FILES with write_file instead of pasting code in the chat.',
+            '- Write complete, working files (never placeholders like "rest of code here").',
+            '- For small web projects prefer one self-contained .html file with inline CSS and JS, unless the user asks for separate files.',
+            '- Before editing an existing file, call list_files and read_file so you change the real content.',
+            '- If the user refers to "my code" or "this file", call get_active_editor.',
+            '- Paths are relative to the workspace root and use forward slashes, e.g. "login/index.html".',
+            'After the files are written, reply with a SHORT summary: which files you created or changed and how to use them. Do not repeat the file contents in the reply.',
+            'For questions that need no files, just answer clearly in Markdown.'
+        ].join('\n');
+
+        const TOOLS = [{
+            functionDeclarations: [
+                { name: 'list_files', description: 'List every file path in the user\'s workspace.', parameters: { type: 'OBJECT', properties: {} } },
+                { name: 'read_file', description: 'Read the full text of a workspace file.', parameters: { type: 'OBJECT', properties: { path: { type: 'STRING', description: 'Relative file path' } }, required: ['path'] } },
+                { name: 'write_file', description: 'Create a new file or completely replace an existing file in the workspace with the given content.', parameters: { type: 'OBJECT', properties: { path: { type: 'STRING', description: 'Relative file path, e.g. index.html or src/app.js' }, content: { type: 'STRING', description: 'The complete file content' } }, required: ['path', 'content'] } },
+                { name: 'get_active_editor', description: 'Get the name, language and text of the file currently open in the editor.', parameters: { type: 'OBJECT', properties: {} } }
+            ]
+        }];
+
+        let history = [];               // Gemini "contents" array
+        let controller = null;
+        let busy = false;
+        let writtenThisRun = [];
+
+        const $ = (id) => document.getElementById(id);
+        const getKey = () => (store.get(KEY_STORE, '') || '').trim();
+        const getModel = () => (store.get(MODEL_STORE, '') || DEFAULT_MODELS[0]).trim();
+
+        // ---------------------------------------------------------- markdown (safe)
+        let md = null;
+        function renderMarkdown(text) {
+            const box = document.createElement('div');
+            try {
+                if (!md && window.marked && marked.Marked) {
+                    md = new marked.Marked({ gfm: true, breaks: true });
+                    // never let model output inject raw HTML into the app
+                    md.use({ renderer: { html(arg) { return esc(typeof arg === 'string' ? arg : (arg && arg.text) || ''); } } });
+                }
+                box.innerHTML = md ? md.parse(String(text || '')) : esc(text).replace(/\n/g, '<br>');
+            } catch (e) { box.textContent = text; }
+            box.querySelectorAll('a').forEach(a => {
+                const href = a.getAttribute('href') || '';
+                if (!/^https?:\/\//i.test(href)) a.removeAttribute('href');
+                else { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+            });
+            box.querySelectorAll('img').forEach(img => img.remove());
+            // code the model pasted instead of writing: offer a one-click save
+            box.querySelectorAll('pre > code').forEach(code => {
+                const btn = document.createElement('button');
+                btn.className = 'ai-save-code'; btn.textContent = 'Save as file';
+                btn.onclick = () => {
+                    const lang = ((code.className.match(/language-(\w+)/) || [])[1] || 'txt').toLowerCase();
+                    const ext = { html: 'html', javascript: 'js', js: 'js', css: 'css', python: 'py', py: 'py', json: 'json', typescript: 'ts', ts: 'ts', markdown: 'md', md: 'md' }[lang] || 'txt';
+                    QuickInput.prompt({
+                        title: 'Save code as file', placeholder: `file.${ext}`, value: `file.${ext}`, hint: 'Path inside the workspace',
+                        onAccept: async (val) => { const r = await writeFile(val, code.textContent); if (r.error) showToast(r.error, 'error'); else { await openFile(r.path); showToast(`Saved ${r.path}`, 'success'); } }
+                    });
+                };
+                code.parentElement.appendChild(btn);
+            });
+            return box;
+        }
+
+        // ---------------------------------------------------------- chat UI
+        function scrollDown() { const m = $('ai-messages'); m.scrollTop = m.scrollHeight; }
+        function addUser(text) { const d = document.createElement('div'); d.className = 'ai-msg-user'; d.textContent = text; $('ai-messages').appendChild(d); scrollDown(); }
+        function addBot(text) { const d = renderMarkdown(text); d.className = 'ai-msg-bot'; $('ai-messages').appendChild(d); scrollDown(); }
+        function addError(text) { const d = document.createElement('div'); d.className = 'ai-error'; d.textContent = text; $('ai-messages').appendChild(d); scrollDown(); }
+        function addTool(kind, label, path) {
+            const d = document.createElement('div');
+            d.className = 'ai-tool ' + kind;
+            const icon = { write: 'fa-file-pen', read: 'fa-eye', fail: 'fa-triangle-exclamation' }[kind] || 'fa-gear';
+            d.innerHTML = `<i class="fa-solid ${icon}"></i><span></span>`;
+            d.querySelector('span').textContent = label;
+            if (path && kind !== 'fail') {
+                const b = document.createElement('button'); b.textContent = 'Open'; b.onclick = () => openFile(path); d.appendChild(b);
+            }
+            $('ai-messages').appendChild(d); scrollDown();
+        }
+        function setBusy(on, label) {
+            busy = on;
+            $('ai-status').classList.toggle('hidden', !on);
+            $('ai-status').classList.toggle('flex', on);
+            if (label) $('ai-status').querySelector('span').textContent = label;
+            $('ai-send').classList.toggle('hidden', on);
+            $('ai-stop').classList.toggle('hidden', !on);
+        }
+        function showWelcome() {
+            const m = $('ai-messages');
+            m.innerHTML = '';
+            const intro = document.createElement('div');
+            intro.className = 'ai-msg-bot';
+            intro.innerHTML = '<p><b>AI Agent</b> - ask for code and it writes real files into your workspace, like Claude Code or Codex.</p>';
+            m.appendChild(intro);
+            ['Create a modern login page with email, password and a "remember me" checkbox',
+             'Build a to-do list app in one HTML file that saves to localStorage',
+             'Explain what the file in my editor does'].forEach(t => {
+                const c = document.createElement('button'); c.className = 'ai-chip'; c.textContent = t;
+                c.onclick = () => { $('ai-input').value = t; send(); };
+                m.appendChild(c);
+            });
+            if (!getKey()) { const p = document.createElement('p'); p.className = 'text-vs-textMuted'; p.textContent = 'First, open "Set your Gemini API key" above and paste your key.'; m.appendChild(p); }
+        }
+
+        // ---------------------------------------------------------- workspace
+        function cleanPath(p) {
+            const path = String(p || '').trim().replace(/\\/g, '/').replace(/^\.?\/+/, '');
+            if (!path || path.endsWith('/') || /(^|\/)\.\.?(\/|$)/.test(path) || /[<>:"|?*\x00-\x1f]/.test(path)) return null;
+            return path;
+        }
+        function ensureWorkspace() {
+            if (state.workspace) return state.workspace;
+            state.workspace = { name: 'ai-project', files: {}, dirHandle: null };
+            byId('workspace-empty-state').classList.add('hidden');
+            const c = byId('workspace-tree-container'); c.classList.remove('hidden'); c.classList.add('flex');
+            byId('workspace-root-name').textContent = state.workspace.name;
+            return state.workspace;
+        }
+        async function fileHandleFor(dir, path) {
+            const parts = path.split('/'); const name = parts.pop();
+            for (const p of parts) dir = await dir.getDirectoryHandle(p, { create: true });
+            return dir.getFileHandle(name, { create: true });
+        }
+        async function writeFile(rawPath, content) {
+            const path = cleanPath(rawPath);
+            if (!path) return { error: `Invalid path "${rawPath}". Use a relative path like "index.html".` };
+            content = String(content == null ? '' : content);
+            const ws = ensureWorkspace();
+            let f = ws.files[path];
+            const created = !f;
+            let handle = f ? f.handle : null;
+            if (ws.dirHandle) {
+                try { if (!handle) handle = await fileHandleFor(ws.dirHandle, path); await writeHandle(handle, content); }
+                catch (e) { return { error: `Could not write ${path} to disk: ${e.message}` }; }
+            }
+            const name = path.split('/').pop();
+            if (created) {
+                f = ws.files[path] = { file: new File([content], name, { type: 'text/plain' }), isText: true, isMedia: false, type: '', blobUrl: null, content, handle };
+            } else {
+                f.content = content; f.handle = handle; f.dirty = !handle;
+            }
+            const tab = state.tabs.find(t => t.workspacePath === path);
+            if (tab) {
+                tab.content = content; tab.savedContent = content;
+                if (tab.model && !tab.model.isDisposed()) Editor.ensureModel(tab);
+                if (tab.id === state.activeTabId) state.content = content;
+            }
+            renderWorkspaceTree();
+            return { ok: true, path, bytes: content.length, created, savedToDisk: !!handle };
+        }
+        async function readFile(rawPath) {
+            const path = cleanPath(rawPath);
+            const ws = state.workspace;
+            if (!path || !ws || !ws.files[path]) return { error: `File not found: ${rawPath}` };
+            const f = ws.files[path];
+            if (!f.isText) return { error: `${path} is not a text file` };
+            if (f.content == null) { try { f.content = await f.file.text(); } catch (e) { return { error: e.message }; } }
+            const tab = state.tabs.find(t => t.workspacePath === path);
+            const text = tab ? tab.content : f.content;
+            return { path, content: text.length > MAX_READ ? text.slice(0, MAX_READ) + '\n...[truncated]' : text };
+        }
+        async function openFile(path) {
+            if (state.sidebarTab !== 'ai') { /* keep the chat visible */ }
+            const tab = await openWorkspaceFile(path);
+            if (/\.(html?|md)$/i.test(path)) toggleHtmlPreview(true);
+            return tab;
+        }
+        async function linkFolder() {
+            if (!window.showDirectoryPicker) { showToast('Saving to a folder needs Chrome/Edge (or the desktop app). Use "Download Workspace ZIP" instead.', 'info'); return; }
+            const ws = ensureWorkspace();
+            if (ws.dirHandle) { showToast(`Already saving to folder "${ws.name}"`, 'info'); return; }
+            let dir;
+            try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+            let n = 0;
+            for (const [path, f] of Object.entries(ws.files)) {
+                if (!f.isText) continue;
+                try { f.handle = await fileHandleFor(dir, path); await writeHandle(f.handle, f.content || ''); f.dirty = false; n++; }
+                catch (e) { showToast(`Could not save ${path}: ${e.message}`, 'error'); }
+            }
+            ws.dirHandle = dir; ws.name = dir.name;
+            byId('workspace-root-name').textContent = dir.name;
+            const badge = byId('workspace-disk-badge'); if (badge) badge.classList.remove('hidden');
+            showToast(`Saved ${n} file(s) to "${dir.name}". New AI files will be written there too.`, 'success');
+        }
+
+        // ---------------------------------------------------------- tools
+        async function runTool(call) {
+            const args = call.args || {};
+            switch (call.name) {
+                case 'list_files': {
+                    const files = state.workspace ? Object.keys(state.workspace.files).sort() : [];
+                    addTool('read', `Listed ${files.length} file(s)`);
+                    return { files };
+                }
+                case 'read_file': {
+                    const r = await readFile(args.path);
+                    addTool(r.error ? 'fail' : 'read', r.error || `Read ${r.path}`, r.path);
+                    return r;
+                }
+                case 'write_file': {
+                    const r = await writeFile(args.path, args.content);
+                    if (r.error) { addTool('fail', r.error); return r; }
+                    writtenThisRun.push(r.path);
+                    addTool('write', `${r.created ? 'Created' : 'Updated'} ${r.path} (${r.bytes.toLocaleString()} chars)${r.savedToDisk ? ' - saved to disk' : ''}`, r.path);
+                    await openFile(r.path);
+                    return r;
+                }
+                case 'get_active_editor': {
+                    const tab = activeTab();
+                    if (!tab || tab.isMedia) { addTool('fail', 'No text file is open'); return { error: 'No text file is open in the editor' }; }
+                    const content = tab.id === state.activeTabId ? state.content : tab.content;
+                    addTool('read', `Read the open editor (${displayName(tab)})`, tab.workspacePath);
+                    return { name: displayName(tab), language: tab.format, path: tab.workspacePath || null, content: String(content || '').slice(0, MAX_READ) };
+                }
+                default:
+                    return { error: `Unknown tool ${call.name}` };
+            }
+        }
+
+        // ---------------------------------------------------------- Gemini
+        async function callGemini(model, signal) {
+            const res = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+                method: 'POST',
+                // key goes in a header, never in the URL (URLs end up in logs/proxies)
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': getKey() },
+                body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: history, tools: TOOLS }),
+                signal
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const err = new Error((data.error && data.error.message) || `Gemini request failed (${res.status})`);
+                err.status = res.status;
+                throw err;
+            }
+            return data;
+        }
+        async function listModels(key) {
+            const res = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error((data.error && data.error.message) || `Could not list models (${res.status})`);
+            return (data.models || [])
+                .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+                .map(m => String(m.name || '').replace(/^models\//, ''))
+                .filter(id => /^gemini-/i.test(id) && !/embedding|image|imagen|veo|tts|audio|live|robotics/i.test(id));
+        }
+        function pickModel(models, wanted) {
+            if (models.includes(wanted)) return wanted;
+            return models.find(m => /flash/i.test(m) && !/preview|exp/i.test(m)) || models.find(m => /flash/i.test(m)) || models[0] || wanted;
+        }
+        function trimHistory() {
+            if (history.length <= MAX_HISTORY) return;
+            // cut only at a plain user message so tool calls and their results stay paired
+            for (let i = history.length - MAX_HISTORY; i < history.length; i++) {
+                const c = history[i];
+                if (c.role === 'user' && c.parts.some(p => typeof p.text === 'string')) { history = history.slice(i); return; }
+            }
+        }
+
+        async function send() {
+            if (busy) return;
+            const input = $('ai-input');
+            const text = input.value.trim();
+            if (!text) return;
+            if (!getKey()) { $('ai-key-box').open = true; $('ai-key').focus(); showToast('Paste your Gemini API key first', 'error'); return; }
+            input.value = '';
+            if ($('ai-messages').querySelector('.ai-chip')) $('ai-messages').innerHTML = '';
+            addUser(text);
+            history.push({ role: 'user', parts: [{ text }] });
+            trimHistory();
+            writtenThisRun = [];
+            controller = new AbortController();
+            setBusy(true, 'Thinking...');
+            let model = getModel();
+            try {
+                for (let step = 0; step < MAX_STEPS; step++) {
+                    let data;
+                    try { data = await callGemini(model, controller.signal); }
+                    catch (e) {
+                        // model retired / not available for this key: switch once to one that is
+                        if (step === 0 && (e.status === 404 || (e.status === 400 && /model|not found|not supported/i.test(e.message)))) {
+                            const models = await listModels(getKey()).catch(() => []);
+                            const alt = pickModel(models.filter(m => m !== model), model);
+                            if (alt && alt !== model) { model = alt; store.set(MODEL_STORE, alt); fillModels(models, alt); showToast(`Switched to available model ${alt}`, 'info'); data = await callGemini(model, controller.signal); }
+                            else throw e;
+                        } else throw e;
+                    }
+                    const cand = data.candidates && data.candidates[0];
+                    const content = cand && cand.content;
+                    if (!content || !Array.isArray(content.parts)) {
+                        const why = (cand && cand.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason) || 'empty response';
+                        throw new Error(`No answer from the model (${why}).`);
+                    }
+                    history.push({ role: 'model', parts: content.parts });   // keep parts as-is (thought signatures)
+                    const said = content.parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+                    if (said) addBot(said);
+                    const calls = content.parts.filter(p => p.functionCall).map(p => p.functionCall);
+                    if (!calls.length) break;
+                    const responses = [];
+                    for (const call of calls) {
+                        setBusy(true, call.name === 'write_file' ? `Writing ${call.args && call.args.path || 'file'}...` : `Running ${call.name}...`);
+                        let result;
+                        try { result = await runTool(call); } catch (e) { result = { error: e.message }; }
+                        const fr = { name: call.name, response: result };
+                        if (call.id) fr.id = call.id;
+                        responses.push({ functionResponse: fr });
+                    }
+                    history.push({ role: 'user', parts: responses });
+                    setBusy(true, 'Thinking...');
+                    if (step === MAX_STEPS - 1) addError('Stopped after too many steps. Ask again to continue.');
+                }
+                const html = writtenThisRun.filter(p => /\.html?$/i.test(p)).pop();
+                if (html) await openFile(html);
+            } catch (e) {
+                if (e.name === 'AbortError') addError('Stopped.');
+                else addError(e.status === 400 && /API key/i.test(e.message) ? 'Your Gemini API key was rejected. Check it in the key box above.\n' + e.message : e.message || String(e));
+                // drop a dangling user turn so the next request is valid
+                while (history.length && history[history.length - 1].role !== 'model') history.pop();
+            } finally {
+                controller = null;
+                setBusy(false);
+            }
+        }
+
+        // ---------------------------------------------------------- key / model UI
+        function fillModels(models, selected) {
+            const sel = $('ai-model');
+            const all = [...new Set([...(models && models.length ? models : DEFAULT_MODELS), selected].filter(Boolean))];
+            sel.innerHTML = '';
+            all.forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = id; sel.appendChild(o); });
+            sel.value = selected;
+        }
+        function refreshKeyStatus() {
+            const k = getKey();
+            $('ai-key-status').textContent = k ? `Gemini ready - ${getModel()}` : 'Set your Gemini API key';
+        }
+        async function saveKey() {
+            const key = $('ai-key').value.trim();
+            if (!key) { showToast('Paste your Gemini API key', 'error'); return; }
+            store.set(KEY_STORE, key);
+            store.set(MODEL_STORE, $('ai-model').value || DEFAULT_MODELS[0]);
+            try {
+                const models = await listModels(key);
+                const chosen = pickModel(models, $('ai-model').value);
+                fillModels(models, chosen);
+                store.set(MODEL_STORE, chosen);
+                showToast(`Key saved - ${models.length} Gemini models available`, 'success');
+                $('ai-key-box').open = false;
+            } catch (e) {
+                showToast('Key saved, but listing models failed: ' + e.message, 'error');
+            }
+            refreshKeyStatus();
+            showWelcome();
+        }
+
+        function init() {
+            if (!$('sidebar-ai')) return;
+            if (!SIDEBAR_TABS.includes('ai')) SIDEBAR_TABS.push('ai');
+            SIDEBAR_TITLES.ai = 'AI Agent (Gemini)';
+            $('ai-key').value = getKey();
+            fillModels(DEFAULT_MODELS, getModel());
+            refreshKeyStatus();
+            if (!getKey()) $('ai-key-box').open = true;
+            $('ai-key-eye').onclick = () => { const i = $('ai-key'); i.type = i.type === 'password' ? 'text' : 'password'; };
+            $('ai-key-save').onclick = saveKey;
+            $('ai-key-forget').onclick = () => { store.remove(KEY_STORE); $('ai-key').value = ''; refreshKeyStatus(); showToast('Saved key deleted', 'info'); };
+            $('ai-model').onchange = () => { store.set(MODEL_STORE, $('ai-model').value); refreshKeyStatus(); };
+            $('ai-send').onclick = send;
+            $('ai-stop').onclick = () => controller && controller.abort();
+            $('ai-clear').onclick = () => { if (busy) return; history = []; showWelcome(); };
+            $('ai-link-folder').onclick = linkFolder;
+            $('ai-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+            showWelcome();
+            try { cmd('sanstudio.ai.open', 'AI: Open AI Agent (Gemini)', () => openAiAgent(true), { keys: ['Ctrl+Alt+I'], menuLabel: 'AI Agent' }); } catch (e) { /* palette not ready */ }
+        }
+
+        return { init, send, writeFile, readFile, runTool, _history: () => history };
+    })();
+
+    function openAiAgent(forceShow) {
+        switchSidebarTab('ai', forceShow === true);
+        const sb = document.getElementById('sidebar');
+        if (sb && state.sidebarVisible && parseInt(sb.style.width || '0', 10) < 360) sb.style.width = '380px';
+        setTimeout(() => { const i = document.getElementById('ai-input'); if (i) i.focus(); }, 0);
+    }
+    document.addEventListener('DOMContentLoaded', () => AI.init());
     </script>
 </body>
 </html>
