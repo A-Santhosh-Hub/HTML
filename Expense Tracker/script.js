@@ -7,6 +7,22 @@ const monthFilter = document.getElementById("month-filter");
 const darkToggle = document.getElementById("darkModeToggle");
 
 let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+let editing = null; // transaction currently being edited
+let barChart = null;
+let pieChart = null;
+
+// Show user text as plain text, never as HTML
+function escapeHTML(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// "YYYY-MM" in the user's own time zone (same format as the month filter)
+function monthKey(isoDate) {
+  const d = new Date(isoDate);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -17,15 +33,20 @@ form.addEventListener("submit", (e) => {
 
   if (!type || !category || isNaN(amount)) return;
 
-  const transaction = {
-    type,
-    category,
-    amount,
-    description,
-    date: new Date().toISOString()
-  };
+  if (editing) {
+    // Update in place and keep the original date
+    Object.assign(editing, { type, category, amount, description });
+    stopEditing();
+  } else {
+    transactions.push({
+      type,
+      category,
+      amount,
+      description,
+      date: new Date().toISOString()
+    });
+  }
 
-  transactions.push(transaction);
   localStorage.setItem("transactions", JSON.stringify(transactions));
   form.reset();
   renderTransactions();
@@ -42,18 +63,20 @@ function renderTransactions() {
   let filtered = transactions;
 
   if (selectedMonth) {
-    filtered = transactions.filter(t => t.date.startsWith(selectedMonth));
+    filtered = transactions.filter(t => monthKey(t.date) === selectedMonth);
   }
 
-  filtered.forEach((t, index) => {
+  filtered.forEach((t) => {
+    // Position in the full list, so buttons stay correct while a filter is on
+    const index = transactions.indexOf(t);
     const row = document.createElement("tr");
     const date = new Date(t.date);
     row.innerHTML = `
       <td>${date.toLocaleDateString()}</td>
       <td>${t.type}</td>
-      <td>${t.category}</td>
+      <td>${escapeHTML(t.category)}</td>
       <td>₹${t.amount.toFixed(2)}</td>
-      <td>${t.description}</td>
+      <td>${escapeHTML(t.description)}</td>
       <td class="actions">
         <button class="edit" onclick="editTransaction(${index})">Edit</button>
         <button class="delete" onclick="deleteTransaction(${index})">Delete</button>
@@ -74,7 +97,11 @@ function renderTransactions() {
 
 function deleteTransaction(index) {
   if (confirm("Are you sure you want to delete this transaction?")) {
-    transactions.splice(index, 1);
+    const [removed] = transactions.splice(index, 1);
+    if (removed === editing) {
+      form.reset();
+      stopEditing();
+    }
     localStorage.setItem("transactions", JSON.stringify(transactions));
     renderTransactions();
   }
@@ -87,9 +114,14 @@ function editTransaction(index) {
   document.getElementById("amount").value = t.amount;
   document.getElementById("description").value = t.description;
 
-  transactions.splice(index, 1);
-  localStorage.setItem("transactions", JSON.stringify(transactions));
-  renderTransactions();
+  // The entry stays saved until the user submits the change
+  editing = t;
+  form.querySelector("button[type=submit]").textContent = "Save Changes";
+}
+
+function stopEditing() {
+  editing = null;
+  form.querySelector("button[type=submit]").textContent = "Add Transaction";
 }
 
 function renderCharts(data) {
@@ -105,10 +137,10 @@ function renderCharts(data) {
   const barCtx = document.getElementById("barChart").getContext("2d");
   const pieCtx = document.getElementById("pieChart").getContext("2d");
 
-  if (window.barChart) window.barChart.destroy();
-  if (window.pieChart) window.pieChart.destroy();
+  if (barChart) barChart.destroy();
+  if (pieChart) pieChart.destroy();
 
-  window.barChart = new Chart(barCtx, {
+  barChart = new Chart(barCtx, {
     type: 'bar',
     data: {
       labels: Object.keys(monthlyTotals),
@@ -120,7 +152,7 @@ function renderCharts(data) {
     }
   });
 
-  window.pieChart = new Chart(pieCtx, {
+  pieChart = new Chart(pieCtx, {
     type: 'pie',
     data: {
       labels: Object.keys(categoryTotals),
@@ -132,11 +164,16 @@ function renderCharts(data) {
   });
 }
 
+// Quote a CSV value so commas, quotes and new lines stay in one column
+function csvCell(value) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
 function exportCSV() {
   let csv = "Date,Type,Category,Amount,Description\n";
   transactions.forEach(t => {
     const date = new Date(t.date).toLocaleDateString();
-    csv += `${date},${t.type},${t.category},${t.amount},${t.description}\n`;
+    csv += [date, t.type, t.category, t.amount, t.description].map(csvCell).join(",") + "\n";
   });
 
   const blob = new Blob([csv], { type: "text/csv" });
