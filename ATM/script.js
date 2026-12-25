@@ -11,7 +11,12 @@ function login() {
     return;
   }
 
-  if (!users[username]) {
+  // hasOwn: names like "constructor" exist on every object
+  if (!Object.hasOwn(users, username)) {
+    if (!/^\d{4}$/.test(pin)) {
+      errorText.textContent = "PIN must be exactly 4 digits!";
+      return;
+    }
     // Create new user
     users[username] = {
       pin,
@@ -49,6 +54,7 @@ function deposit() {
     saveUsers();
     message.style.color = "#00ff88";
     message.textContent = `₹${amount.toFixed(2)} deposited successfully!`;
+    clearAmount();
   } else {
     message.style.color = "#ff4444";
     message.textContent = "Enter a valid amount!";
@@ -66,6 +72,7 @@ function withdraw() {
     saveUsers();
     message.style.color = "#00ff88";
     message.textContent = `₹${amount.toFixed(2)} withdrawn successfully!`;
+    clearAmount();
   } else {
     message.style.color = "#ff4444";
     message.textContent = "Invalid amount or insufficient balance!";
@@ -79,7 +86,13 @@ function logout() {
   document.getElementById("username-input").value = "";
   document.getElementById("pin-input").value = "";
   document.getElementById("atm-message").textContent = "";
+  clearAmount();
   document.getElementById("history-list").innerHTML = "";
+}
+
+// Empty the box so a second click cannot repeat the transaction
+function clearAmount() {
+  document.getElementById("amount").value = "";
 }
 
 function updateBalance() {
