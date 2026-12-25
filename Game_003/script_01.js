@@ -13,10 +13,16 @@ let moves = 0;
 let time = 0;
 let matched = 0;
 let timer;
+let pending; // waiting flip-back or win popup
 let started = false;
 
 function shuffle(array) {
-  return array.sort(() => Math.random() - 0.5);
+  // Fisher-Yates: every order is equally likely
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
 }
 
 function createCard(emoji) {
@@ -54,11 +60,12 @@ function handleFlip(card) {
     matched += 2;
     resetTurn();
     if (matched === cardsArray.length) {
-      setTimeout(() => showWin(), 800);
+      stopTimer(); // the popup delay must not add to the time
+      pending = setTimeout(showWin, 800);
     }
   } else {
     lockBoard = true;
-    setTimeout(() => {
+    pending = setTimeout(() => {
       firstCard.classList.remove("flipped");
       secondCard.classList.remove("flipped");
       resetTurn();
@@ -83,7 +90,6 @@ function stopTimer() {
 }
 
 function showWin() {
-  stopTimer();
   document.getElementById("final-moves").textContent = moves;
   document.getElementById("final-time").textContent = `${time}s`;
   winPopup.classList.remove("hidden");
@@ -96,6 +102,7 @@ function showWin() {
 }
 
 function startGame() {
+  clearTimeout(pending); // a restart cancels anything left from the last game
   grid.innerHTML = "";
   cardsArray = shuffle(cardsArray);
   cardsArray.forEach(emoji => grid.appendChild(createCard(emoji)));
