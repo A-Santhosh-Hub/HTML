@@ -3,18 +3,23 @@ let chart;
 function calculateEMI() {
   const principal = parseFloat(document.getElementById('loanAmount').value);
   const annualRate = parseFloat(document.getElementById('interestRate').value);
-  const years = parseInt(document.getElementById('duration').value);
+  const years = parseFloat(document.getElementById('duration').value);
 
-  if (isNaN(principal) || isNaN(annualRate) || isNaN(years)) {
+  const months = Math.round(years * 12); // allows part years, e.g. 1.5 = 18 months
+
+  // Written this way round so empty (NaN) values are rejected too
+  if (!(principal > 0) || !(annualRate >= 0) || !(months >= 1)) {
     alert("Please enter valid input values!");
     return;
   }
 
   const monthlyRate = annualRate / 12 / 100;
-  const months = years * 12;
+  const growth = Math.pow(1 + monthlyRate, months);
 
-  const emi = (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) /
-              (Math.pow(1 + monthlyRate, months) - 1);
+  // The normal formula divides by zero when the loan is interest free
+  const emi = monthlyRate === 0
+    ? principal / months
+    : (principal * monthlyRate * growth) / (growth - 1);
 
   const totalPayment = emi * months;
   const totalInterest = totalPayment - principal;
