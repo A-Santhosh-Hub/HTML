@@ -110,6 +110,20 @@
       localStorage.setItem("bookIdCounter", idCounter);
     }
 
+    // Show user text as plain text, not as HTML
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // YYYY-MM-DD in the user's own time zone
+    function formatDate(date) {
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${date.getFullYear()}-${month}-${day}`;
+    }
+
     function updateLoginStatus() {
       document.getElementById("loggedUser").innerText = currentUser ? `🔐 Logged in as: ${currentUser}` : '';
     }
@@ -146,6 +160,7 @@
       };
       books.push(book);
       saveData();
+      document.getElementById("searchBox").value = "";
       renderBooks();
       document.getElementById("title").value = "";
       document.getElementById("author").value = "";
@@ -157,23 +172,26 @@
       if (book && book.isAvailable) {
         book.isAvailable = false;
         book.borrowedBy = currentUser;
-        book.borrowedDate = new Date().toISOString().split("T")[0];
-        book.dueDate = new Date(Date.now() + 14 * 86400000).toISOString().split("T")[0];
+        const due = new Date();
+        book.borrowedDate = formatDate(due);
+        due.setDate(due.getDate() + 14);
+        book.dueDate = formatDate(due);
         saveData();
-        renderBooks();
+        searchBooks();
       }
     }
 
     function returnBook(id) {
       if (!currentUser) return alert("Please login to return books");
       const book = books.find(b => b.id === id);
-      if (book && !book.isAvailable && book.borrowedBy === currentUser) {
+      if (book && !book.isAvailable) {
+        if (book.borrowedBy !== currentUser) return alert(`Only ${book.borrowedBy} can return this book`);
         book.isAvailable = true;
         delete book.borrowedBy;
         delete book.borrowedDate;
         delete book.dueDate;
         saveData();
-        renderBooks();
+        searchBooks();
       }
     }
 
@@ -185,13 +203,13 @@
         div.className = "book-card" + (book.isAvailable ? "" : " unavailable");
         div.innerHTML = `
           <strong>ID:</strong> ${book.id}<br/>
-          <strong>Title:</strong> ${book.title}<br/>
-          <strong>Author:</strong> ${book.author}<br/>
+          <strong>Title:</strong> ${escapeHtml(book.title)}<br/>
+          <strong>Author:</strong> ${escapeHtml(book.author)}<br/>
           <strong>Status:</strong> ${book.isAvailable ? "Available" : "Borrowed"}<br/>
         `;
         if (!book.isAvailable) {
           div.innerHTML += `
-            <strong>Borrowed By:</strong> ${book.borrowedBy}<br/>
+            <strong>Borrowed By:</strong> ${escapeHtml(book.borrowedBy)}<br/>
             <strong>Borrowed Date:</strong> ${book.borrowedDate}<br/>
             <strong>Due Date:</strong> ${book.dueDate}<br/>
           `;
@@ -212,9 +230,10 @@
     }
 
     function exportToCSV() {
+      const quote = value => `"${String(value || "").replace(/"/g, '""')}"`;
       let csv = "ID,Title,Author,Status,Borrowed By,Due Date\n";
       books.forEach(book => {
-        csv += `${book.id},"${book.title}","${book.author}",${book.isAvailable ? "Available" : "Borrowed"},${book.borrowedBy || ""},${book.dueDate || ""}\n`;
+        csv += `${book.id},${quote(book.title)},${quote(book.author)},${book.isAvailable ? "Available" : "Borrowed"},${quote(book.borrowedBy)},${book.dueDate || ""}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
