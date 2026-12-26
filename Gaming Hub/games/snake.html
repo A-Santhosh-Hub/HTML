@@ -30,17 +30,36 @@
   const box = 20;
   let snake = [{ x: 5, y: 5 }];
   let direction = "RIGHT";
-  let food = {
-    x: Math.floor(Math.random() * (canvas.width / box)),
-    y: Math.floor(Math.random() * (canvas.height / box)),
-  };
+  let lastMove = "RIGHT"; // direction of the last step on screen
+  let food = placeFood();
   let gameOver = false;
 
+  // Pick a random cell that is not under the snake
+  function placeFood() {
+    let cell;
+    do {
+      cell = {
+        x: Math.floor(Math.random() * (canvas.width / box)),
+        y: Math.floor(Math.random() * (canvas.height / box)),
+      };
+    } while (snake.some(s => s.x === cell.x && s.y === cell.y));
+    return cell;
+  }
+
+  function restart() {
+    snake = [{ x: 5, y: 5 }];
+    direction = lastMove = "RIGHT";
+    food = placeFood();
+    gameOver = false;
+    game = setInterval(draw, 100);
+  }
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
-    else if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
-    else if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
-    else if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+    if (e.key === "Enter" && game === null) restart();
+    else if (e.key === "ArrowUp" && lastMove !== "DOWN") direction = "UP";
+    else if (e.key === "ArrowDown" && lastMove !== "UP") direction = "DOWN";
+    else if (e.key === "ArrowLeft" && lastMove !== "RIGHT") direction = "LEFT";
+    else if (e.key === "ArrowRight" && lastMove !== "LEFT") direction = "RIGHT";
   });
 
   function draw() {
@@ -48,7 +67,10 @@
       ctx.fillStyle = "red";
       ctx.font = "40px Arial";
       ctx.fillText("Game Over", 200, 200);
+      ctx.font = "20px Arial";
+      ctx.fillText("Press Enter to play again", 190, 240);
       clearInterval(game);
+      game = null;
       return;
     }
 
@@ -67,6 +89,7 @@
     ctx.fill();
 
     // Move snake
+    lastMove = direction;
     const head = { ...snake[0] };
     if (direction === "UP") head.y -= 1;
     if (direction === "DOWN") head.y += 1;
@@ -85,16 +108,13 @@
 
     snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
-      food = {
-        x: Math.floor(Math.random() * (canvas.width / box)),
-        y: Math.floor(Math.random() * (canvas.height / box)),
-      };
+      food = placeFood();
     } else {
       snake.pop();
     }
   }
 
-  const game = setInterval(draw, 100);
+  let game = setInterval(draw, 100);
 </script>
 </body>
 </html>
