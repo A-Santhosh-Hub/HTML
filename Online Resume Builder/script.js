@@ -103,27 +103,34 @@ form.addEventListener("submit", async function (e) {
     generatePDFContent();
   }
 
+  // Go to a new page when there is no room left for the next line
+  function checkPage(space) {
+    const bottom = doc.internal.pageSize.getHeight() - 15;
+    if (y + space > bottom) {
+      doc.addPage();
+      y = 20;
+    }
+  }
+
+  function addSection(title, text) {
+    checkPage(7); // keep the title together with its first line
+    doc.setFont(font, "bold");
+    doc.text(title, 10, y); y += 7;
+
+    doc.setFont(font, "normal");
+    doc.splitTextToSize(text, 180).forEach(line => {
+      checkPage(0);
+      doc.text(line, 10, y); y += 6;
+    });
+    y += 5;
+  }
+
   function generatePDFContent() {
     y = 60;
-    doc.setFont(font, "bold");
-    doc.text("Summary", 10, y); y += 7;
-    doc.setFont(font, "normal");
-    doc.text(doc.splitTextToSize(summary, 180), 10, y); y += summary.length / 2;
-
-    doc.setFont(font, "bold");
-    doc.text("Education", 10, y); y += 7;
-    doc.setFont(font, "normal");
-    doc.text(doc.splitTextToSize(education, 180), 10, y); y += education.length / 2;
-
-    doc.setFont(font, "bold");
-    doc.text("Experience", 10, y); y += 7;
-    doc.setFont(font, "normal");
-    doc.text(doc.splitTextToSize(experience, 180), 10, y); y += experience.length / 2;
-
-    doc.setFont(font, "bold");
-    doc.text("Skills", 10, y); y += 7;
-    doc.setFont(font, "normal");
-    doc.text(doc.splitTextToSize(skills, 180), 10, y);
+    addSection("Summary", summary);
+    addSection("Education", education);
+    addSection("Experience", experience);
+    addSection("Skills", skills);
 
     doc.save("MyResume.pdf");
   }
