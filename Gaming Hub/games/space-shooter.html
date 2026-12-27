@@ -17,8 +17,10 @@
         const ctx = canvas.getContext('2d');
         let score = 0;
         let gameOver = false;
+        let running = true; // false once the Game Over screen is shown
+        const keys = { left: false, right: false };
 
-        const player = { x: canvas.width / 2 - 25, y: canvas.height - 60, width: 50, height: 50, speed: 5, dx: 0 };
+        const player = { x: canvas.width / 2 - 25, y: canvas.height - 60, width: 50, height: 50, speed: 5 };
         const bullets = [];
         const enemies = [];
 
@@ -41,7 +43,12 @@
             });
         }
 
+        function isHit(a, b) {
+            return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+        }
+
         function spawnEnemy() {
+            if (gameOver) return;
             const size = 30;
             const x = Math.random() * (canvas.width - size);
             enemies.push({ x: x, y: 0, width: size, height: size, speed: 2 + Math.random() * 2 });
@@ -54,44 +61,44 @@
                 ctx.fillText('Game Over!', canvas.width / 2 - 100, canvas.height / 2);
                 ctx.font = '20px Poppins';
                 ctx.fillText(`Final Score: ${score}`, canvas.width / 2 - 60, canvas.height / 2 + 40);
+                ctx.fillText('Press Enter to play again', canvas.width / 2 - 115, canvas.height / 2 + 75);
+                running = false;
                 return;
             }
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             
             // Player movement
-            player.x += player.dx;
+            if (keys.left) player.x -= player.speed;
+            if (keys.right) player.x += player.speed;
             if (player.x < 0) player.x = 0;
             if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
 
-            // Update bullets
-            bullets.forEach((bullet, bIndex) => {
-                bullet.y -= bullet.speed;
-                if (bullet.y < 0) bullets.splice(bIndex, 1);
-            });
+            // Update bullets (loop backwards so removing one does not skip the next)
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                bullets[i].y -= bullets[i].speed;
+                if (bullets[i].y + bullets[i].height < 0) bullets.splice(i, 1);
+            }
 
             // Update enemies
-            enemies.forEach((enemy, eIndex) => {
-                enemy.y += enemy.speed;
-                if (enemy.y > canvas.height) { // Enemy missed
-                    enemies.splice(eIndex, 1);
-                }
-                 // Player collision
-                if (player.x < enemy.x + enemy.width && player.x + player.width > enemy.x && player.y < enemy.y + enemy.height && player.y + player.height > enemy.y) {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                enemies[i].y += enemies[i].speed;
+                if (enemies[i].y > canvas.height) { // Enemy missed
+                    enemies.splice(i, 1);
+                } else if (isHit(player, enemies[i])) {
                     gameOver = true;
                 }
-            });
-            
-            // Collision detection
-            bullets.forEach((bullet, bIndex) => {
-                enemies.forEach((enemy, eIndex) => {
-                    if (bullet.x < enemy.x + enemy.width && bullet.x + bullet.width > enemy.x && bullet.y < enemy.y + enemy.height && bullet.y + bullet.height > enemy.y) {
-                        enemies.splice(eIndex, 1);
-                        bullets.splice(bIndex, 1);
-                        score += 10;
-                    }
-                });
-            });
+            }
+
+            // One bullet can destroy only one enemy
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const hit = enemies.findIndex(enemy => isHit(bullets[i], enemy));
+                if (hit !== -1) {
+                    enemies.splice(hit, 1);
+                    bullets.splice(i, 1);
+                    score += 10;
+                }
+            }
 
             drawPlayer();
             drawBullets();
@@ -105,18 +112,33 @@
             requestAnimationFrame(update);
         }
 
+        function restart() {
+            score = 0;
+            bullets.length = 0;
+            enemies.length = 0;
+            player.x = canvas.width / 2 - 25;
+            gameOver = false;
+            running = true;
+            update();
+        }
+
+        function setMove(e, pressed) {
+            const key = e.key.toLowerCase(); // works with Caps Lock too
+            if (key === 'arrowright' || key === 'd') keys.right = pressed;
+            else if (key === 'arrowleft' || key === 'a') keys.left = pressed;
+        }
+
         function keyDown(e) {
-            if (e.key === 'ArrowRight' || e.key === 'd') player.dx = player.speed;
-            else if (e.key === 'ArrowLeft' || e.key === 'a') player.dx = -player.speed;
-            else if (e.key === ' ' && !gameOver) { // Spacebar to shoot
-                bullets.push({ x: player.x + player.width / 2 - 2.5, y: player.y, width: 5, height: 10, speed: 7 });
+            setMove(e, true);
+            if (e.key === 'Enter' && !running) restart();
+            else if (e.key === ' ') { // Spacebar to shoot
+                e.preventDefault(); // stop the page from scrolling
+                if (!gameOver) bullets.push({ x: player.x + player.width / 2 - 2.5, y: player.y, width: 5, height: 10, speed: 7 });
             }
         }
 
         function keyUp(e) {
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'ArrowLeft' || e.key === 'a') {
-                player.dx = 0;
-            }
+            setMove(e, false);
         }
 
         document.addEventListener('keydown', keyDown);
