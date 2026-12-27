@@ -10,25 +10,33 @@
         .tower.selected { border-bottom: 5px solid #e94560; }
         .disk { height: 30px; border-radius: 15px; margin-bottom: 2px; cursor: pointer; transition: background-color 0.3s; }
         .disk:hover { background-color: #f0f0f0 !important; }
-        #d1 { width: 180px; background-color: #ff3333; }
-        #d2 { width: 160px; background-color: #ff9933; }
-        #d3 { width: 140px; background-color: #ffff33; }
-        #d4 { width: 120px; background-color: #33ff33; }
+        #d1 { width: 120px; background-color: #ff3333; }
+        #d2 { width: 140px; background-color: #ff9933; }
+        #d3 { width: 160px; background-color: #ffff33; }
+        #d4 { width: 180px; background-color: #33ff33; }
         #message { margin-top: 20px; font-size: 1.5em; height: 30px; color: #00f2ea;}
+        #moves { margin-top: 10px; }
+        #restart-btn { margin-top: 30px; padding: 10px 20px; font-size: 1rem; cursor: pointer; background-color: #00f2ea; color: #111; border: none; border-radius: 5px; }
     </style>
 </head>
 <body>
     <h1>Tower Masters (of Hanoi)</h1>
     <div id="message">Click a tower to pick up a disk. Click another to place it.</div>
+    <div id="moves">Moves: 0</div>
     <div class="container">
         <div id="tower-1" class="tower"></div>
         <div id="tower-2" class="tower"></div>
         <div id="tower-3" class="tower"></div>
     </div>
+    <button id="restart-btn">Restart</button>
     <script>
         const towers = [document.getElementById('tower-1'), document.getElementById('tower-2'), document.getElementById('tower-3')];
         const messageEl = document.getElementById('message');
+        const movesEl = document.getElementById('moves');
+        const startMessage = messageEl.textContent;
         let selectedTower = null;
+        let moves = 0;
+        let gameWon = false;
         const numDisks = 4;
 
         function createDisks() {
@@ -43,13 +51,19 @@
 
         towers.forEach(tower => {
             tower.addEventListener('click', () => {
+                if (gameWon) return;
                 if (selectedTower) { // Placing a disk
                     const diskToMove = selectedTower.lastElementChild;
                     const topDiskOnTarget = tower.lastElementChild;
                     
                     if (!topDiskOnTarget || parseInt(diskToMove.dataset.size) < parseInt(topDiskOnTarget.dataset.size)) {
                         tower.appendChild(diskToMove);
+                        moves++;
+                        movesEl.textContent = `Moves: ${moves}`;
+                        messageEl.textContent = startMessage;
                         checkWin();
+                    } else if (tower !== selectedTower) {
+                        messageEl.textContent = "You can't put a big disk on a smaller one!";
                     }
                     selectedTower.classList.remove('selected');
                     selectedTower = null;
@@ -62,9 +76,26 @@
 
         function checkWin() {
             if (towers[2].children.length === numDisks) {
-                messageEl.textContent = "You Win!";
+                gameWon = true;
+                const best = 2 ** numDisks - 1;
+                messageEl.textContent = moves === best ? "You Win! Perfect game!" : `You Win! Best possible is ${best} moves.`;
             }
         }
+
+        function restart() {
+            towers.forEach(tower => {
+                tower.innerHTML = '';
+                tower.classList.remove('selected');
+            });
+            selectedTower = null;
+            gameWon = false;
+            moves = 0;
+            movesEl.textContent = 'Moves: 0';
+            messageEl.textContent = startMessage;
+            createDisks();
+        }
+
+        document.getElementById('restart-btn').addEventListener('click', restart);
 
         createDisks();
     </script>
