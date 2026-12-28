@@ -4,14 +4,16 @@
     <meta charset="UTF-8">
     <title>Rapid Reflex</title>
     <style>
-        body { background-color: #222; color: #fff; font-family: 'Poppins', sans-serif; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; }
-        #game-area { width: 80vw; height: 70vh; background-color: #333; border: 2px solid #555; position: relative; }
+        body { margin: 0; background-color: #222; color: #fff; font-family: 'Poppins', sans-serif; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; }
+        #game-area { width: 80vw; height: 60vh; background-color: #333; border: 2px solid #555; position: relative; }
         #target { width: 60px; height: 60px; background-color: #e94560; border-radius: 50%; position: absolute; cursor: pointer; display: none; }
         #start-btn { padding: 10px 20px; font-size: 1.2rem; cursor: pointer; background-color: #00f2ea; color: #111; border: none; border-radius: 5px; margin-bottom: 20px;}
+        #message { min-height: 30px; margin-bottom: 10px; }
     </style>
 </head>
 <body>
     <h1>Rapid Reflex Test</h1>
+    <div id="message">Click the red circle as fast as you can!</div>
     <button id="start-btn">Click here to start</button>
     <div id="game-area">
         <div id="target"></div>
@@ -20,27 +22,50 @@
         const startBtn = document.getElementById('start-btn');
         const gameArea = document.getElementById('game-area');
         const target = document.getElementById('target');
+        const messageEl = document.getElementById('message');
         let startTime;
+        let waitTimer = null; // set while waiting for the circle
+        let bestTime = Number(localStorage.getItem('reflexBest')) || null;
+
+        function endRound(message) {
+            messageEl.textContent = message + (bestTime ? ` Best: ${bestTime.toFixed(3)} s` : '');
+            target.style.display = 'none';
+            startBtn.style.display = 'block';
+        }
+
+        if (bestTime) endRound('Click the red circle as fast as you can!');
 
         startBtn.addEventListener('click', () => {
             startBtn.style.display = 'none';
+            messageEl.textContent = 'Wait for the red circle...';
             const delay = Math.random() * 3000 + 1000; // 1-4 seconds
-            setTimeout(() => {
+            waitTimer = setTimeout(() => {
+                waitTimer = null;
+                target.style.display = 'block'; // show first, a hidden circle has no size
                 const maxX = gameArea.clientWidth - target.offsetWidth;
                 const maxY = gameArea.clientHeight - target.offsetHeight;
                 target.style.top = `${Math.random() * maxY}px`;
                 target.style.left = `${Math.random() * maxX}px`;
-                target.style.display = 'block';
-                startTime = Date.now();
+                startTime = performance.now();
             }, delay);
         });
 
+        // Clicking before the circle appears ends the round
+        gameArea.addEventListener('click', () => {
+            if (waitTimer === null) return;
+            clearTimeout(waitTimer);
+            waitTimer = null;
+            endRound('Too early! Wait for the circle.');
+        });
+
         target.addEventListener('click', () => {
-            const endTime = Date.now();
-            const reactionTime = (endTime - startTime) / 1000;
-            alert(`Your reaction time is ${reactionTime.toFixed(3)} seconds!`);
-            target.style.display = 'none';
-            startBtn.style.display = 'block';
+            const reactionTime = (performance.now() - startTime) / 1000;
+            const isBest = !bestTime || reactionTime < bestTime;
+            if (isBest) {
+                bestTime = reactionTime;
+                localStorage.setItem('reflexBest', bestTime);
+            }
+            endRound(`Your time: ${reactionTime.toFixed(3)} s.${isBest ? ' New best!' : ''}`);
         });
     </script>
 </body>
