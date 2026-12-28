@@ -5,18 +5,21 @@
     <title>Haunted Maze</title>
     <style>
         body { font-family: 'Poppins', sans-serif; background-color: #0d0d0d; color: #9a0000; text-align: center; }
-        #maze { display: grid; grid-template-columns: repeat(15, 30px); border: 2px solid #444; margin: 20px auto; }
+        #maze { display: grid; width: max-content; grid-template-columns: repeat(15, 30px); border: 2px solid #444; margin: 20px auto; }
         .cell { width: 30px; height: 30px; }
         .wall { background-color: #333; box-shadow: inset 0 0 5px #000; }
         .path { background-color: #1a1a1a; }
         .player { background-color: #00f2ea; border-radius: 50%; }
         .end { background-color: #9a0000; }
+        #restart-btn { padding: 10px 20px; font-size: 1rem; cursor: pointer; background-color: #9a0000; color: #fff; border: none; border-radius: 5px; }
     </style>
 </head>
 <body>
     <h1>Haunted Maze</h1>
     <p>Use Arrow Keys to reach the red square!</p>
+    <div id="stats">Moves: 0 | Time: 0 s</div>
     <div id="maze"></div>
+    <button id="restart-btn">Play Again</button>
     <script>
         const mazeContainer = document.getElementById('maze');
         const layout = [
@@ -30,7 +33,32 @@
             [1,0,1,0,0,0,1,0,0,0,1,0,0,2,1],
             [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
         ]; // 1: wall, 0: path, 2: end
+        const statsEl = document.getElementById('stats');
+        const restartBtn = document.getElementById('restart-btn');
         let playerPos = { x: 1, y: 0 };
+        let moves = 0;
+        let startTime = null; // set on the first move
+        let timer = null;
+        let escaped = false;
+
+        function getSeconds() {
+            return startTime ? Math.floor((Date.now() - startTime) / 1000) : 0;
+        }
+
+        function showStats() {
+            statsEl.textContent = `${escaped ? 'You escaped! ' : ''}Moves: ${moves} | Time: ${getSeconds()} s`;
+        }
+
+        function restart() {
+            clearInterval(timer);
+            playerPos = { x: 1, y: 0 };
+            moves = 0;
+            startTime = null;
+            escaped = false;
+            restartBtn.blur();
+            showStats();
+            drawMaze();
+        }
 
         function drawMaze() {
             mazeContainer.innerHTML = '';
@@ -50,7 +78,12 @@
             }
         }
 
+        restartBtn.addEventListener('click', restart);
+
         document.addEventListener('keydown', e => {
+            if (!e.key.startsWith('Arrow')) return;
+            e.preventDefault(); // stop the page from scrolling
+            if (escaped) return;
             let newX = playerPos.x;
             let newY = playerPos.y;
             if (e.key === 'ArrowUp') newY--;
@@ -60,10 +93,17 @@
 
             if (newX >= 0 && newX < layout[0].length && newY >= 0 && newY < layout.length && layout[newY][newX] !== 1) {
                 playerPos = { x: newX, y: newY };
-                drawMaze();
-                if (layout[newY][newX] === 2) {
-                    setTimeout(() => alert('You escaped!'), 100);
+                moves++;
+                if (!startTime) {
+                    startTime = Date.now();
+                    timer = setInterval(showStats, 1000);
                 }
+                if (layout[newY][newX] === 2) {
+                    escaped = true;
+                    clearInterval(timer);
+                }
+                showStats();
+                drawMaze();
             }
         });
         drawMaze();
