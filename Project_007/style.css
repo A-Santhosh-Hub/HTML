@@ -61,6 +61,10 @@ body.thunderstorm {
   background: linear-gradient(to top, #2c3e50, #000000);
 }
 
+body.night {
+  background: linear-gradient(to top, #203a43, #0f2027);
+}
+
 /* Weather Effects Layer */
 #weatherEffects {
   position: fixed;
