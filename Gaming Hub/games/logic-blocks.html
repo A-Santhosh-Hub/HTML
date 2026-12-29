@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <title>Logic Blocks</title>
     <style>
-        body { display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #1a1a2e; font-family: 'Poppins', sans-serif; }
-        .container { display: flex; flex-direction: column; align-items: center; gap: 20px;}
-        h1 { color: #e0e0e0; }
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #1a1a2e; font-family: 'Poppins', sans-serif; }
+        .container { display: flex; flex-direction: column; align-items: center; gap: 12px;}
+        h1 { color: #e0e0e0; margin: 0; }
         .grid { display: grid; grid-template-columns: repeat(4, 100px); gap: 10px; perspective: 1000px; }
         .card { width: 100px; height: 100px; position: relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer; }
         .card.flipped { transform: rotateY(180deg); }
@@ -14,27 +14,50 @@
         .card-front { background: #16213e; border: 2px solid #0f3460; }
         .card-back { background: #e94560; transform: rotateY(180deg); color: #fff;}
         #status { color: #e0e0e0; font-size: 1.2rem; height: 2rem; }
+        #moves { color: #e0e0e0; }
+        #restart-btn { padding: 10px 20px; font-size: 1rem; cursor: pointer; background: #e94560; color: #fff; border: none; border-radius: 5px; }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Logic Blocks Memory</h1>
         <div id="status">Select two cards to find a match!</div>
+        <div id="moves"></div>
         <div id="game-grid" class="grid"></div>
+        <button id="restart-btn">Play Again</button>
     </div>
     <script>
         const grid = document.getElementById('game-grid');
         const statusEl = document.getElementById('status');
+        const movesEl = document.getElementById('moves');
+        const startMessage = statusEl.textContent;
         const symbols = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼'];
         const cards = [...symbols, ...symbols];
         let flippedCards = [];
         let matchedPairs = 0;
+        let moves = 0;
+        let bestMoves = Number(localStorage.getItem('logicBlocksBest')) || null;
+        let waitTimer; // closing wrong cards or showing the win message
+
+        function showMoves() {
+            movesEl.textContent = `Moves: ${moves}` + (bestMoves ? ` | Best: ${bestMoves}` : '');
+        }
 
         function shuffle(array) {
-            array.sort(() => Math.random() - 0.5);
+            // Fisher-Yates: every order has the same chance
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
         }
 
         function createBoard() {
+            clearTimeout(waitTimer);
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            statusEl.textContent = startMessage;
+            showMoves();
             shuffle(cards);
             grid.innerHTML = '';
             cards.forEach(symbol => {
@@ -57,6 +80,8 @@
                 flippedCards.push(clickedCard);
 
                 if (flippedCards.length === 2) {
+                    moves++;
+                    showMoves();
                     checkForMatch();
                 }
             }
@@ -69,18 +94,26 @@
                 matchedPairs++;
                 flippedCards = [];
                 if (matchedPairs === symbols.length) {
-                    setTimeout(() => statusEl.textContent = 'You won! Congratulations!', 500);
+                    const isBest = !bestMoves || moves < bestMoves;
+                    if (isBest) {
+                        bestMoves = moves;
+                        localStorage.setItem('logicBlocksBest', bestMoves);
+                        showMoves();
+                    }
+                    waitTimer = setTimeout(() => statusEl.textContent = `You won in ${moves} moves!${isBest ? ' New best!' : ''}`, 500);
                 }
             } else {
                 statusEl.textContent = 'Not a match.';
-                setTimeout(() => {
+                waitTimer = setTimeout(() => {
                     card1.classList.remove('flipped');
                     card2.classList.remove('flipped');
                     flippedCards = [];
-                    statusEl.textContent = 'Select two cards to find a match!';
+                    statusEl.textContent = startMessage;
                 }, 1000);
             }
         }
+
+        document.getElementById('restart-btn').addEventListener('click', createBoard);
         createBoard();
     </script>
 </body>
