@@ -1,5 +1,7 @@
 const fileInput = document.getElementById('file-input');
 const playBtn = document.getElementById('play-btn');
+const volume = document.getElementById('volume');
+const songName = document.getElementById('song-name');
 const canvas = document.getElementById('visualizer');
 const ctx = canvas.getContext('2d');
 
@@ -10,6 +12,13 @@ let dataArray;
 let bufferLength;
 let audio;
 let isPlaying = false;
+let fileURL;
+let isDrawing = false;
+
+function setPlaying(playing) {
+  isPlaying = playing;
+  playBtn.textContent = playing ? '⏸ Pause' : '▶️ Play';
+}
 
 // Resize canvas to match container width
 function resizeCanvas() {
@@ -28,9 +37,12 @@ fileInput.addEventListener('change', function () {
     audio = null;
   }
 
-  const fileURL = URL.createObjectURL(files[0]);
+  if (fileURL) URL.revokeObjectURL(fileURL); // free the previous song
+  fileURL = URL.createObjectURL(files[0]);
   audio = new Audio(fileURL);
-  audio.crossOrigin = "anonymous";
+  audio.volume = volume.value;
+  audio.addEventListener('ended', () => setPlaying(false));
+  songName.textContent = files[0].name;
 
   if (!audioContext) {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -54,10 +66,13 @@ fileInput.addEventListener('change', function () {
   bufferLength = analyser.frequencyBinCount;
   dataArray = new Uint8Array(bufferLength);
 
-  playBtn.textContent = '▶️ Play';
-  isPlaying = false;
+  setPlaying(false);
 
-  draw(); // Start drawing
+  // Start drawing only once, not again for every song
+  if (!isDrawing) {
+    isDrawing = true;
+    draw();
+  }
 });
 
 playBtn.addEventListener('click', () => {
@@ -65,14 +80,21 @@ playBtn.addEventListener('click', () => {
 
   if (!isPlaying) {
     audioContext.resume();
-    audio.play();
-    playBtn.textContent = '⏸ Pause';
-    isPlaying = true;
+    const current = audio;
+    setPlaying(true);
+    audio.play().catch(() => {
+      if (audio !== current || !audio.error) return;
+      setPlaying(false);
+      songName.textContent = 'This file cannot be played';
+    });
   } else {
     audio.pause();
-    playBtn.textContent = '▶️ Play';
-    isPlaying = false;
+    setPlaying(false);
   }
+});
+
+volume.addEventListener('input', () => {
+  if (audio) audio.volume = volume.value;
 });
 
 function draw() {

@@ -38,6 +38,13 @@ input:hover, button:hover {
   background-color: #00b3a3;
 }
 
+#volume {
+  padding: 0;
+  vertical-align: middle;
+  accent-color: #00ffe1;
+  box-shadow: none;
+}
+
 canvas {
   margin-top: 20px;
   background: #111;
