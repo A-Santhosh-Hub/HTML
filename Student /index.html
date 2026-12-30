@@ -14,11 +14,12 @@
       <input type="text" id="id" placeholder="Student ID" required />
       <input type="text" id="name" placeholder="Name" required />
       <input type="text" id="course" placeholder="Course" required />
-      <input type="number" id="age" placeholder="Age" required />
+      <input type="number" id="age" placeholder="Age" min="1" max="120" required />
       <button type="submit">➕ Add / Update Student</button>
     </form>
 
-    <h2>📋 Student List</h2>
+    <h2>📋 Student List (<span id="count">0</span>)</h2>
+    <input type="search" id="search" placeholder="🔍 Search by ID, name or course" />
     <table id="studentTable">
       <thead>
         <tr>
