@@ -75,6 +75,10 @@
       color: gray;
     }
 
+    li.overdue span.task-text {
+      color: #e53935;
+    }
+
     .task-controls {
       display: flex;
       gap: 10px;
@@ -116,12 +120,23 @@
       localStorage.setItem("tasks", JSON.stringify(tasks));
     }
 
+    // Task text with the due date only when there is one
+    function getLabel(task) {
+      return task.dueDate ? `${task.text} (Due: ${task.dueDate})` : task.text;
+    }
+
+    function isOverdue(task) {
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      return !task.completed && task.dueDate !== "" && task.dueDate < today;
+    }
+
     function renderTasks() {
       const list = document.getElementById("taskList");
       list.innerHTML = "";
       tasks.forEach((task, i) => {
         const li = document.createElement("li");
-        li.className = task.completed ? "completed" : "";
+        li.className = task.completed ? "completed" : isOverdue(task) ? "overdue" : "";
 
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
@@ -134,7 +149,7 @@
 
         const span = document.createElement("span");
         span.className = "task-text";
-        span.textContent = `${task.text} (Due: ${task.dueDate})`;
+        span.textContent = getLabel(task);
 
         const delBtn = document.createElement("button");
         delBtn.textContent = "Delete";
@@ -175,13 +190,13 @@
     }
 
     function exportTXT() {
-      let content = tasks.map(t => `${t.completed ? '[x]' : '[ ]'} ${t.text} (Due: ${t.dueDate})`).join("\n");
+      let content = tasks.map(t => `${t.completed ? '[x]' : '[ ]'} ${getLabel(t)}`).join("\n");
       downloadFile("todo.txt", content);
     }
 
     function exportCSV() {
       let content = "Task,Due Date,Completed\n" +
-        tasks.map(t => `"${t.text}","${t.dueDate}","${t.completed}"`).join("\n");
+        tasks.map(t => `"${t.text.replace(/"/g, '""')}","${t.dueDate}","${t.completed}"`).join("\n");
       downloadFile("todo.csv", content);
     }
 
@@ -191,7 +206,12 @@
       a.href = URL.createObjectURL(blob);
       a.download = filename;
       a.click();
+      URL.revokeObjectURL(a.href);
     }
+
+    document.getElementById("taskInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") addTask();
+    });
 
     renderTasks();
   </script>
