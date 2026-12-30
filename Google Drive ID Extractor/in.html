@@ -626,7 +626,8 @@
     </div>
 
     <script>
-        const ID_REGEX = /\/d\/([a-zA-Z0-9_-]+)/;
+        // Works for /d/ID, /folders/ID and ?id=ID links
+        const ID_REGEX = /(?:\/d\/|\/folders\/|[?&]id=)([a-zA-Z0-9_-]+)/;
         const KEY_INPUT_NAME = 'drive_extractor_name';
         const KEY_INPUT_LINKS = 'drive_extractor_links';
         const KEY_HISTORY = 'drive_extractor_history';
@@ -697,6 +698,22 @@
             if (savedLinks) document.getElementById('inputLinks').value = savedLinks;
         }
 
+        // Read the IDs from the links, the same file is added only once
+        function parseLinks(baseName, linksInput) {
+            const ids = new Set();
+            linksInput.split(/[\n,]+/).forEach(link => {
+                const match = link.match(ID_REGEX);
+                if (match) ids.add(match[1]);
+            });
+            return [...ids].map((id, i) => ({ id, name: `${baseName} ${i + 1}` }));
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         function extractIds() {
             const eventNameInput = document.getElementById('eventName').value.trim();
             const linksInput = document.getElementById('inputLinks').value;
@@ -704,25 +721,7 @@
             const outputResult = document.getElementById('outputResult');
 
             const baseName = eventNameInput || "Event";
-            const rawLinks = linksInput.split(/[\n,]+/);
-            
-            const processedData = [];
-            let counter = 1;
-
-            rawLinks.forEach(link => {
-                const cleanLink = link.trim();
-                if (!cleanLink) return;
-
-                const match = cleanLink.match(ID_REGEX);
-                
-                if (match && match[1]) {
-                    processedData.push({
-                        id: match[1],
-                        name: `${baseName} ${counter}`
-                    });
-                    counter++;
-                }
-            });
+            const processedData = parseLinks(baseName, linksInput);
 
             if (processedData.length === 0) {
                 if(linksInput.trim() !== "") alert("No valid Google Drive IDs found.");
@@ -733,7 +732,7 @@
             lastExtractedData = processedData;
 
             const formattedLines = processedData.map(item => 
-                `{ id: "${item.id}", name: "${item.name}" },`
+                `{ id: "${item.id}", name: ${JSON.stringify(item.name)} },`
             );
             
             const finalOutput = formattedLines.join('\n');
@@ -802,7 +801,7 @@
                 div.className = 'history-item';
                 div.innerHTML = `
                     <div class="history-info">
-                        <span class="history-title">${item.eventName}</span>
+                        <span class="history-title">${escapeHtml(item.eventName)}</span>
                         <span class="history-meta">${item.count} items • ${item.timestamp}</span>
                     </div>
                     <div class="history-actions">
@@ -832,17 +831,7 @@
         }
 
         function rebuildLastData(eventName, linksInput) {
-             const baseName = eventName || "Event";
-             const rawLinks = linksInput.split(/[\n,]+/);
-             lastExtractedData = [];
-             let counter = 1;
-             rawLinks.forEach(link => {
-                const match = link.trim().match(ID_REGEX);
-                if (match && match[1]) {
-                    lastExtractedData.push({ id: match[1], name: `${baseName} ${counter}` });
-                    counter++;
-                }
-            });
+            lastExtractedData = parseLinks(eventName || "Event", linksInput);
         }
 
         function clearHistory() {
@@ -1013,6 +1002,7 @@
                     }
 
                     // Apply
+                    tooltip.style.transform = 'none'; // clear the centering from the first step
                     tooltip.style.top = `${top}px`;
                     tooltip.style.left = `${left}px`;
                     
